@@ -30,7 +30,9 @@ export function RouteForm({route,onSave}:{route:RouteConfig;onSave:(route:RouteC
  const inferred=sameLine?(fromStation.order<toStation.order?'DOWN':'UP'):route.direction||'DOWN';
  const direction=inferred;
  const ride=sameLine&&!sameStation?estimateRideMinutes(fromStation.order,toStation.order,fromStation.line):route.ride;
- const homeWalk=fromStation&&point?estimateWalkMinutes(distanceMeters(point,fromStation)):route.homeWalk;
+ const homeWalk=point&&fromStation?estimateWalkMinutes(distanceMeters(point,fromStation)):fromStation?.name===route.from?route.homeWalk:10;
+ const campusWalk=toStation?.name===route.to?route.campusWalk:15;
+ const platform=3;
  function locate(){
   if(!window.isSecureContext||!navigator.geolocation){setLocationStatus('위치 확인은 HTTPS 연결과 브라우저 위치 권한이 필요해요.');return}
   setLocating(true);setLocationStatus('현재 위치를 확인하는 중…');
@@ -54,9 +56,9 @@ export function RouteForm({route,onSave}:{route:RouteConfig;onSave:(route:RouteC
    <span className="route-between"><ArrowRight size={17}/></span>
    <StationPicker label="어느 역에서 내리나요?" value={to} onValue={setTo} onSelect={setToStation} stations={stations} selected={toStation}/>
   </div>
-  {sameLine&&!sameStation?<div className="route-auto-plan"><strong>{fromStation.line} · {directionName(fromStation.line,direction)}</strong><span>열차 약 {ride}분 · 역까지 걷기 약 {homeWalk}분 · 강의실까지 {route.campusWalk}분</span></div>:<p className="route-warning" role="status">{sameStation?'출발역과 도착역이 같아요.':fromStation&&toStation?'서로 다른 호선이에요. 환승 경로 계산은 아직 지원하지 않아요.':'목록에서 출발역과 도착역을 선택해 주세요.'}</p>}
+  {sameLine&&!sameStation?<div className="route-auto-plan"><strong>{fromStation.line} · {directionName(fromStation.line,direction)}</strong><span>열차 약 {ride}분 · 역까지 도보 약 {homeWalk}분 · 강의실까지 약 {campusWalk}분 · 승강장 여유 {platform}분</span></div>:<p className="route-warning" role="status">{sameStation?'같은 역을 선택했어요. 도보 경로로 저장할 수 있어요.':fromStation&&toStation?'서로 다른 호선이에요. 환승 경로 계산은 아직 지원하지 않아요.':'목록에서 출발역과 도착역을 선택해 주세요.'}</p>}
   <div className="route-buffer"><span>출발 여유</span><div>{[{value:5,label:'딱 맞게'},{value:10,label:'보통'},{value:20,label:'여유롭게'}].map(option=><button type="button" key={option.value} className={buffer===option.value?'selected':''} onClick={()=>setBuffer(option.value)}>{option.label}</button>)}</div></div>
-  <p className="route-estimate-note">위치 기반 도보시간은 직선거리 추정치예요. 강의실까지의 도보시간과 열차 지연은 자동 반영되지 않아요.</p>
-  <Button label="경로 저장" variant="primary" isDisabled={!sameLine||!!sameStation} onClick={()=>{if(!sameLine||sameStation)return;onSave({...route,from:fromStation.name,to:toStation.name,line:fromStation.line,direction,homeWalk,buffer,ride,walkOnly:false,originPointApplied:true})}}/>
+  <p className="route-estimate-note">현재 위치를 확인하면 선택한 역까지의 도보시간을 자동 추정해요. 위치가 없으면 역까지 10분, 강의실까지 15분, 승강장 여유 3분을 적용해요. 실제 보행로와 열차 지연은 반영되지 않아요.</p>
+  <Button label={sameStation?'도보 경로 저장':'경로 저장'} variant="primary" isDisabled={!sameLine} onClick={()=>{if(!sameLine)return;onSave({...route,from:fromStation.name,to:toStation.name,line:fromStation.line,direction,homeWalk,campusWalk,platform,buffer,ride,walkOnly:!!sameStation,originPointApplied:true})}}/>
  </section>
 }
