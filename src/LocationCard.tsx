@@ -13,7 +13,7 @@ function nearestStation(point:Point):Nearby|null{
 function localityLabel(data:{principalSubdivision?:string;city?:string;locality?:string}){
  return [...new Set([data.principalSubdivision,data.city,data.locality].filter(Boolean))].join(' ');
 }
-export function LocationCard({station,onEdit,onApply}:{station:string;onEdit:()=>void;onApply:(point:Point)=>void}){
+export function LocationCard({station,onEdit,onApply,onForget}:{station:string;onEdit:()=>void;onApply:(point:Point)=>void;onForget:()=>void}){
  const [point,setPoint]=useState<Point|null>(null);
  const [home,setHome]=useState<Point|null>(readHome);
  const [nearby,setNearby]=useState<Nearby|null>(null);
@@ -45,7 +45,7 @@ export function LocationCard({station,onEdit,onApply}:{station:string;onEdit:()=
   <div className="location-actions"><button disabled={busy} className="locate-action" onClick={locate}><LocateFixed size={16} className={busy?'spin':''}/>{busy?'위치 확인 중':'현재 위치 확인'}</button><button className="text-action" onClick={onEdit}>경로 설정</button></div>
   {status&&<div role="status" className="location-result">{status}</div>}
   {point&&<div className="location-details"><strong className="location-area">{area||'주변 지역을 찾는 중…'}</strong>{nearby&&<div className="location-nearest"><small>가장 가까운 대구 지하철역</small><strong>{nearby.name}역 <span>{nearby.line}</span></strong><span>직선거리 약 {Math.round(nearby.meters)}m · 예상 도보 {estimateWalkMinutes(nearby.meters)}분</span></div>}<span>위치 오차 약 {Math.round(point.accuracy)}m · {new Date(point.time).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 확인</span>{gap!==null&&<span>{gap>300?`저장한 출발지에서 약 ${(gap/1000).toFixed(1)}km 떨어져 있어요.`:'저장한 출발지 근처예요.'}</span>}<button disabled={point.accuracy>150||!nearby} onClick={()=>{if(!nearby)return;try{localStorage.setItem('ng-origin-point',JSON.stringify(point));setHome(point);onApply(point);setStatus('현재 위치를 출발지와 출발시간 계산에 적용했어요.')}catch{setStatus('출발지를 저장하지 못했어요.')}}}><Check size={14}/> 이 위치를 출발지로 적용</button></div>}
-  {home&&<button className="forget-location" onClick={()=>{try{localStorage.removeItem('ng-origin-point');setHome(null);setStatus('저장한 출발지를 삭제했어요.')}catch{setStatus('저장한 출발지를 삭제하지 못했어요.')}}}>저장한 출발지 삭제</button>}
+  {home&&<button className="forget-location" onClick={()=>{try{localStorage.removeItem('ng-origin-point');setHome(null);onForget();setStatus('저장한 출발지를 삭제하고 역까지 도보시간을 기본값으로 되돌렸어요.')}catch{setStatus('저장한 출발지를 삭제하지 못했어요.')}}}>저장한 출발지 삭제</button>}
   <small className="location-footnote">지역 이름은 주소 조회 서비스로 확인하며, 도로명주소는 제공하지 않아요. 도보시간은 직선거리 추정치예요.</small>
  </details>
 }
