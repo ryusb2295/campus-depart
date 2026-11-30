@@ -1,5 +1,5 @@
 import {parseSchedule,parseManualTimes,scheduleType} from './transit.mjs';
-import React,{useState,useEffect} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Theme} from '@astryxdesign/core/theme';
 import {neutralTheme} from '@astryxdesign/theme-neutral/built';
@@ -30,6 +30,8 @@ function App(){
  const [date,setDate]=useState(()=>{const s=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});const d=new Date(s+'T12:00:00');return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`});
  const [cancelled,setCancelled]=useState<string[]>(()=>load('ng-cancelled',[]));const [manualTimes,setManualTimes]=useState<string>(()=>load('ng-manual-trains',''));const [notifyEnabled,setNotifyEnabled]=useState<boolean>(()=>load('ng-notify-enabled',false));const [skip,setSkip]=useState(0);const [modal,setModal]=useState(false);const [photoModal,setPhotoModal]=useState(false);const [editing,setEditing]=useState<Course|null>(null);const [toast,setToast]=useState('');const [install,setInstall]=useState<any>(null);
  const [now,setNow]=useState(Date.now());const todaySeoul=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});const timeParts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);const currentMinute=Number(timeParts.find(p=>p.type==='hour')?.value)*60+Number(timeParts.find(p=>p.type==='minute')?.value);
+ const previousToday=useRef(todaySeoul);
+ useEffect(()=>{if(previousToday.current===todaySeoul)return;const previous=previousToday.current;previousToday.current=todaySeoul;setDate(value=>value===previous?todaySeoul:value)},[todaySeoul]);
  const selected=new Date(date+'T12:00:00');const day=selected.getDay();const list=courses.filter(c=>c.day===day).sort((a,b)=>minutes(a.start)-minutes(b.start));const active=list.filter(c=>!cancelled.includes(`${date}:${c.id}`));const first=nextCourse(active,date,todaySeoul,currentMinute);const dayDone=date===todaySeoul&&active.length>0&&!first;const [departures,setDepartures]=useState<number[]>([]);const [apiStatus,setApiStatus]=useState('조회 중');const [retry,setRetry]=useState(0);const [apiKey,setApiKey]=useState('');const routeReady=!!(route.from&&route.to&&route.line);const requestKey=JSON.stringify([route.from,route.to,route.line,route.direction,date,route.serviceType]);let entered:number[]=[];try{entered=parseManualTimes(manualTimes)}catch{}const trainTimes=entered.length?entered:apiKey===requestKey?departures:[];const trains=trainTimes.map(departure=>({departure,arrival:departure+route.ride}));const destinationStation=stationData.stations.find(x=>x.name===route.to);const routeUnsupported=!route.walkOnly&&!!destinationStation&&destinationStation.line!==route.line;const trip=!routeReady||routeUnsupported?null:planTrip(first,route,trains,skip);
  useEffect(()=>{
   const controller=new AbortController();
